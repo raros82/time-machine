@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf7ee" />
+    <title>Time Machine — путешествие по истории веб-дизайна</title>
+    <meta
+      name="description"
+      content="Прокрути 55 лет веб-дизайна. Восемь интерактивных эпох от домашних страниц 1995-го до воображаемого интернета 2050-го."
+    />
+    <link rel="icon" href="assets/hourglass.svg" />
+    <link rel="preload" as="font" href="assets/golos-ru.woff2" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body data-era="home">
+    <header>
+      <div class="wrap bar">
+        <a href="#home" class="brand" aria-label="Time Machine, вернуться в начало"
+          ><img src="assets/hourglass.svg" width="32" height="36" alt="" />Time Machine</a
+        >
+        <button id="sound" aria-pressed="false" aria-label="Звук">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M1 9h4V7h3V5h3V3h2v18h-2v-2H8v-2H5v-2H1Z" />
+            <path
+              id="mute"
+              d="M15 8h2v2h2v2h-2v2h-2v2h2v-2h2v-2h2v2h2v2h-2v-2h-2v-2h-2v-2h-2Zm6 0h2v2h-2v2h-2v-2h2Z"
+            />
+            <path id="waves" d="M15 8h2v2h2v4h-2v2h-2ZM19 4h2v3h2v10h-2v3h-2v-4h2V8h-2Z" />
+          </svg>
+          <span>Звук выкл.</span>
+        </button>
+        <button id="info">
+          О проекте
+          <svg width="15" height="15" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+            <path d="M2 0h12v12h-2V4h-2v2H8v2H6v2H4v2H2v2H0v-2h2v-2h2V8h2V6h2V4h2V2H2Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section id="home" aria-label="Начало">
+        <div class="wrap hero">
+          <div class="intro">
+            <div class="eyebrow"><i></i> Эволюция веб-дизайна</div>
+            <h1 aria-label="Time Machine">
+              <svg
+                viewBox="0 0 63 21"
+                role="img"
+                aria-label="Time Machine"
+                fill="currentColor"
+                shape-rendering="crispEdges"
+              >
+                <defs>
+                  <path id="T" d="M0 0h8v2H5.5V10h-3V2H0Z" />
+                  <path id="I" d="M0 0h5v2H4v6h1v2H0V8h1V2H0Z" />
+                  <path id="M" d="M0 10V0h3v1h1v2h1v1h.5V3h1V1h1V0h3v10h-3V4h-1v2h-1v1H5V6H4V4H3v6Z" />
+                  <path id="E" d="M0 0h7.5v2H3v2h4v2H3v2h4.5v2H0Z" />
+                  <path
+                    id="A"
+                    fill-rule="evenodd"
+                    d="M0 10V2h1V1h1V0h4.5v1h1v1h1v8h-3V7H3v3ZM3 2v3h2.5V2Z"
+                  />
+                  <path id="C" d="M1 1h1V0h4.5v1h1v1h1v2h-3V2H3v6h2.5V6h3v2h-1v1h-1v1H2V9H1V8H0V2h1Z" />
+                  <path id="H" d="M0 0h3v4h2.5V0h3v10h-3V6H3v4H0Z" />
+                  <path id="N" d="M0 10V0h3v1h1v2h1v1h1V0h2.5v10H6V9H5V7H4V6H3v4Z" />
+                  <path id="rewind" d="M0 4h1V3h1V2h1V1h1V0h2v10H4V9H3V8H2V7H1V6H0Z" />
+                </defs>
+                <use href="#T" />
+                <use href="#I" x="9" />
+                <use href="#M" x="15" />
+                <use href="#E" x="26.5" />
+                <g fill="var(--accent)" transform="translate(37 1.25) scale(.75)">
+                  <use href="#rewind" />
+                  <use href="#rewind" x="6.5" />
+                </g>
+                <g transform="translate(0 11)">
+                  <use href="#M" />
+                  <use href="#A" x="11.5" />
+                  <use href="#C" x="21" />
+                  <use href="#H" x="30.5" />
+                  <use href="#I" x="40" />
+                  <use href="#N" x="46" />
+                  <use href="#E" x="55.5" />
+                </g>
+              </svg>
+            </h1>
+            <p>Прокрути страницу и узнай, как менялся интернет с 1995 года. А потом загляни в 2050-й.</p>
+            <a class="start" href="#y1995"
+              >Начать путешествие
+              <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M7 1h2v10h2V9h2V7h2v3h-2v2h-2v2H9v2H7v-2H5v-2H3v-2H1V7h2v2h2v2h2Z" /></svg
+            ></a>
+          </div>
+          <div class="art">
+            <i class="star s1"></i><i class="star s2"></i><i class="star s3"></i><i class="star s4"></i
+            ><i class="star s5"></i>
+            <img
+              src="assets/computer.webp"
+              width="1402"
+              height="1122"
+              alt="Пиксельный компьютер с ЭЛТ-монитором, зелёными холмами и облаками на экране"
+              fetchpriority="high"
+            />
+          </div>
+        </div>
+      </section>
+      <section id="y1995">
+        <div class="wrap stage">
+          <div class="copy">
+            <strong>1995</strong>
+            <h2>Моя домашняя страничка</h2>
+            <p>
+              Серый фон, синие ссылки, текст от края до края. У каждого свой уголок в сети. Чтобы узнать,
+              кто заглянул в гости, хозяин страницы заводит гостевую книгу.
+            </p>
+            <a href="#y2000">Перейти в 2000 год »</a>
+          </div>
+          <div class="book">
+            <div class="titlebar">Гостевая книга — index.html <span>_ □</span></div>
+            <div class="sheet">
+              <b>Добро пожаловать!</b>
+              <hr />
+              <div id="entries" aria-live="polite">
+                <p><b>Webmaster</b> пишет<br />Привет из 1995-го! А ты из какого года?</p>
+              </div>
+              <form id="guest">
+                <label for="msg">Оставь запись</label>
+                <div>
+                  <input
+                    id="msg"
+                    maxlength="64"
+                    placeholder="Привет, мир!"
+                    required
+                    pattern=".*\S.*"
+                    title="Введи текст записи"
+                  /><button>Добавить</button>
+                </div>
+              </form>
+              <small>Записи видны только тебе в этом браузере.</small>
+              <hr />
+              Ты посетитель № <output id="count">000042</output>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="y2000" data-skin="stars">
+        <div class="wrap stage">
+          <div class="copy">
+            <strong>2000</strong>
+            <h2>Больше блеска!</h2>
+            <p>
+              Фон повторяется плиткой, надписи бегут, а звёзды мерцают. На личной странице можно собрать
+              всё любимое сразу. Поменяй обои и найди свой стиль.
+            </p>
+            <a href="#y2005">Вперёд в 2005 »</a>
+          </div>
+          <div class="portal">
+            <div class="marquee"><span>★ WELCOME TO MY HOMEPAGE ★</span></div>
+            <div class="orb" aria-hidden="true"><i></i><i></i><i></i></div>
+            <b>~ Выбери фон ~</b>
+            <div class="choices">
+              <button data-skin="stars" aria-pressed="true">Космос</button
+              ><button data-skin="hearts" aria-pressed="false">Сердца</button
+              ><button data-skin="matrix" aria-pressed="false">Матрица</button>
+            </div>
+            <small>Best viewed at 800 × 600</small>
+          </div>
+        </div>
+      </section>
+      <section id="y2005">
+        <div class="wrap stage">
+          <div class="copy">
+            <strong>2005</strong>
+            <h2>Веб на глянце</h2>
+            <p>
+              Кнопки будто отлиты из пластика. Блик сверху, тень снизу — и сразу понятно, куда нажать.
+              Включи трек в плеере и посмотри, как кнопка уходит вглубь.
+            </p>
+            <a href="#y2010">Дальше в 2010</a>
+          </div>
+          <div class="player">
+            <div class="player-head">Time<b>Player</b> <small>2.0</small></div>
+            <div class="display">
+              <div id="track" aria-live="polite">01 / Dial-up Dreams</div>
+              <div id="bars"></div>
+              <progress id="progress" value="0" max="32" aria-label="Проиграно"></progress>
+            </div>
+            <div class="controls">
+              <button id="prev" aria-label="Предыдущий трек">◀◀</button
+              ><button id="play" aria-label="Воспроизвести">▶</button
+              ><button id="next" aria-label="Следующий трек">▶▶</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="y2010">
+        <div class="wrap stage">
+          <div class="copy">
+            <strong>2010</strong>
+            <h2>Почти как настоящее</h2>
+            <p>
+              Кожа, металл, бумага в линейку. Дизайнеры переносят знакомые предметы на экран, чтобы
+              подсказать, как ими пользоваться. Этот приём называют скевоморфизмом.
+            </p>
+            <a href="#y2015">Листнуть в 2015 →</a>
+          </div>
+          <div class="pad">
+            <div class="rings"></div>
+            <div class="paper">
+              <b>Мой список дел</b>
+              <label><input type="checkbox" checked /> Выйти в интернет</label>
+              <label><input type="checkbox" /> Поменять статус</label>
+              <label><input type="checkbox" /> Позвонить в будущее</label>
+              <output id="done">Готово 1 из 3</output>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="y2015">
+        <div class="wrap stage">
+          <div class="copy">
+            <strong>2015</strong>
+            <h2>Плоский мир</h2>
+            <p>
+              Вместо текстур теперь простые формы и чистые цвета. В Material Design тень показывает,
+              какой слой выше, а круг от касания подтверждает нажатие. Попробуй сменить погоду.
+            </p>
+            <a href="#y2020">Далее в 2020 →</a>
+          </div>
+          <div class="weather">
+            <div class="forecast">
+              <span>Город будущего</span>
+              <div class="sun"></div>
+              <div class="cloud"></div>
+              <b id="temp" aria-live="polite">+24°</b>
+            </div>
+            <div class="choices">
+              <button data-weather="0" aria-pressed="true">Солнце</button
+              ><button data-weather="1" aria-pressed="false">Облака</button
+              ><button data-weather="2" aria-pressed="false">Дождь</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="y2020">
+        <div class="wrap stage">
+          <div class="copy">
+            <strong>2020</strong>
+            <h2>За стеклом</h2>
+            <p>
+              Сквозь полупрозрачную панель видны пятна цвета. Размытие отделяет текст от фона и создаёт
+              ощущение глубины. Подвигай ползунок, чтобы увидеть разницу.
+            </p>
+            <a href="#y2026">Дальше в 2026 →</a>
+          </div>
+          <div class="glass-demo">
+            <div class="glass">
+              <span>TIME MACHINE</span><b>20:20</b>
+              <label for="blur">Размытие <output id="px">16 px</output></label>
+              <input type="range" min="0" max="40" value="16" id="blur" />
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="y2026">
+        <div class="wrap stage">
+          <div class="copy">
+            <strong>2026</strong>
+            <h2>Дизайн по запросу</h2>
+            <p>
+              Опиши идею словами, и ИИ предложит варианты. Здесь можно попробовать принцип на миниатюре.
+              Выбери запрос, чтобы изменить форму и свет.
+            </p>
+            <a href="#y2050">Заглянуть в 2050 ↗</a>
+          </div>
+          <div class="studio">
+            <canvas
+              id="sculpture"
+              width="820"
+              height="500"
+              aria-label="Вращающаяся объёмная фигура из светящихся частиц"
+            ></canvas>
+            <div class="choices">
+              <button data-shape="0" aria-pressed="true">✦ Кольцо</button
+              ><button data-shape="1" aria-pressed="false">Галактика</button
+              ><button data-shape="2" aria-pressed="false">Волна</button>
+            </div>
+            <small>Демо на JavaScript без подключения к ИИ</small>
+          </div>
+        </div>
+      </section>
+      <section id="y2050">
+        <div class="wrap stage">
+          <div class="copy">
+            <strong>2050</strong>
+            <h2>Веб вокруг нас</h2>
+            <p>
+              Представь, что границы экрана исчезли. Интерфейсы парят в воздухе, а чтобы открыть ссылку,
+              достаточно взгляда. В какую эпоху ты бы вернулся?
+            </p>
+            <a href="#home">↺ В начало путешествия</a>
+          </div>
+          <div class="ticket">
+            <div class="ticket-head">TIME MACHINE <span>✧</span></div>
+            <label for="destination">Обратный билет в год</label>
+            <select id="destination" aria-label="Год назначения"></select>
+            <div class="code"></div>
+            <button id="save">Скачать билет ↓</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <nav aria-label="Шкала времени">
+      <div class="wrap rail">
+        <a class="step" id="back" href="#y2050" aria-label="Предыдущая эпоха"
+          ><svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M7 1h2v2H7v2H5v2h10v2H5v2h2v2h2v2H7v-2H5v-2H3V9H1V7h2V5h2V3h2Z" /></svg
+        ></a>
+        <div class="years">
+          <a href="#y1995">1995</a><a href="#y2000">2000</a><a href="#y2005">2005</a
+          ><a href="#y2010">2010</a><a href="#y2015">2015</a><a href="#y2020">2020</a
+          ><a href="#y2026">2026</a><a href="#y2050">2050</a>
+        </div>
+        <a class="step" id="forward" href="#y1995" aria-label="Следующая эпоха"
+          ><svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M7 1h2v2h2v2h2v2h2v2h-2v2h-2v2H9v2H7v-2h2v-2h2V9H1V7h10V5H9V3H7Z" /></svg
+        ></a>
+      </div>
+    </nav>
+    <dialog id="about" aria-labelledby="dialog-title">
+      <form method="dialog"><button aria-label="Закрыть">×</button></form>
+      <img src="assets/hourglass.svg" width="36" alt="" />
+      <h2 id="dialog-title">О проекте</h2>
+      <p>
+        Time Machine — восемь остановок в истории веб-дизайна. Годы обозначают характерные стили эпох, а
+        2050-й — фантазия о будущем.
+      </p>
+      <p>
+        Прокручивай страницу, нажимай на годы или используй клавиши ← и →. В каждой эпохе есть что
+        попробовать. В конце можно скачать обратный билет.
+      </p>
+      <small
+        >Учебный проект для курса ProfileSchool «Разработка с AI на практике для всех». Сделано с помощью
+        Codex.</small
+      >
+    </dialog>
+  </body>
+</html>
