@@ -12,7 +12,9 @@
     <link rel="icon" href="assets/hourglass.svg" />
     <link rel="preload" as="font" href="assets/golos-ru.woff2" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
-    <script src="app.js" defer></script>
+    <link rel="stylesheet" href="arcade.css" />
+    <script src="app.js?v=2" defer></script>
+    <script src="arcade.js" defer></script>
   </head>
   <body data-era="home">
     <header>
@@ -20,7 +22,15 @@
         <a href="#home" class="brand" aria-label="Time Machine, вернуться в начало"
           ><img src="assets/hourglass.svg" width="32" height="36" alt="" />Time Machine</a
         >
-        <button id="sound" aria-pressed="false" aria-label="Звук">
+        <button id="album" aria-label="Игротека и награды">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M4 5h4V3h8v2h4v2h2v4h2v8h-2v2h-4v-2h-2v-2H8v2H6v2H2v-2H0v-8h2V7h2Z" />
+            <path
+              fill="var(--panel,var(--paper))"
+              d="M6 8h2v2h2v2H8v2H6v-2H4v-2h2Zm9 3h2v2h-2Zm3-3h2v2h-2Z"
+            /></svg
+          ><span>Игротека</span><b id="tally">0/8</b></button
+        ><button id="sound" aria-pressed="false" aria-label="Звук">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
             <path d="M1 9h4V7h3V5h3V3h2v18h-2v-2H8v-2H5v-2H1Z" />
             <path
@@ -86,7 +96,7 @@
                 </g>
               </svg>
             </h1>
-            <p>Прокрути страницу и узнай, как менялся интернет с 1995 года. А потом загляни в 2050-й.</p>
+            <p>Исследуй веб с 1995 по 2050 год. В каждой эпохе тебя ждут своя игра и секреты.</p>
             <a class="start" href="#y1995"
               >Начать путешествие
               <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -102,7 +112,9 @@
               height="1122"
               alt="Пиксельный компьютер с ЭЛТ-монитором, зелёными холмами и облаками на экране"
               fetchpriority="high"
-            />
+            /><button id="boot" aria-label="Включить компьютер" title="Включить компьютер">
+              <span>▶ PLAY</span>
+            </button>
           </div>
         </div>
       </section>
@@ -152,7 +164,7 @@
             <h2>Больше блеска!</h2>
             <p>
               Фон повторяется плиткой, надписи бегут, а звёзды мерцают. На личной странице можно собрать
-              всё любимое сразу. Поменяй обои и найди свой стиль.
+              всё любимое сразу. Выбери обои и попробуй раскрутить глобус.
             </p>
             <a href="#y2005">Вперёд в 2005 »</a>
           </div>
@@ -176,21 +188,26 @@
             <h2>Веб на глянце</h2>
             <p>
               Кнопки будто отлиты из пластика. Блик сверху, тень снизу — и сразу понятно, куда нажать.
-              Включи трек в плеере и посмотри, как кнопка уходит вглубь.
+              Выбери трек, смешай партии и попади в ритм. У каждого трека свой рисунок нот.
             </p>
             <a href="#y2010">Дальше в 2010</a>
           </div>
           <div class="player">
-            <div class="player-head">Time<b>Player</b> <small>2.0</small></div>
+            <div class="player-head">Time<b>Player</b> <small>3.0</small><span id="bpm"></span></div>
             <div class="display">
               <div id="track" aria-live="polite">01 / Dial-up Dreams</div>
               <div id="bars"></div>
-              <progress id="progress" value="0" max="32" aria-label="Проиграно"></progress>
+              <progress id="progress" value="0" max="128" aria-label="Проиграно"></progress>
             </div>
             <div class="controls">
               <button id="prev" aria-label="Предыдущий трек">◀◀</button
               ><button id="play" aria-label="Воспроизвести">▶</button
               ><button id="next" aria-label="Следующий трек">▶▶</button>
+            </div>
+            <div id="playlist" aria-label="Плейлист"></div>
+            <div id="mix">
+              <button aria-pressed="true">Ударные</button><button aria-pressed="true">Бас</button
+              ><button aria-pressed="true">Аккорды</button><button aria-pressed="true">Соло</button>
             </div>
           </div>
         </div>
@@ -260,6 +277,10 @@
               <span>TIME MACHINE</span><b>20:20</b>
               <label for="blur">Размытие <output id="px">16 px</output></label>
               <input type="range" min="0" max="40" value="16" id="blur" />
+              <div id="swatches">
+                <button aria-label="Сирень"></button><button aria-label="Лагуна"></button
+                ><button aria-label="Закат"></button>
+              </div>
             </div>
           </div>
         </div>
@@ -271,7 +292,7 @@
             <h2>Дизайн по запросу</h2>
             <p>
               Опиши идею словами, и ИИ предложит варианты. Здесь можно попробовать принцип на миниатюре.
-              Выбери запрос, чтобы изменить форму и свет.
+              Напиши слово, поверни его пальцем или мышью и взорви облако частиц.
             </p>
             <a href="#y2050">Заглянуть в 2050 ↗</a>
           </div>
@@ -287,7 +308,20 @@
               ><button data-shape="1" aria-pressed="false">Галактика</button
               ><button data-shape="2" aria-pressed="false">Волна</button>
             </div>
-            <small>Демо на JavaScript без подключения к ИИ</small>
+            <form id="typeArt">
+              <input
+                maxlength="9"
+                placeholder="Твоё слово"
+                aria-label="Слово из частиц"
+                required
+                pattern=".*\S.*"
+              /><button>Собрать</button>
+            </form>
+            <div class="studio-tools">
+              <button id="blast">✦ Взрыв</button><button id="color">◉ Палитра</button
+              ><button id="shot">↓ Постер</button>
+            </div>
+            <small>Эффекты на JavaScript без подключения к ИИ</small>
           </div>
         </div>
       </section>
@@ -306,6 +340,13 @@
             <div class="ticket-head">TIME MACHINE <span>✧</span></div>
             <label for="destination">Обратный билет в год</label>
             <select id="destination" aria-label="Год назначения"></select>
+            <input
+              id="passenger"
+              placeholder="Имя на билете"
+              maxlength="20"
+              aria-label="Имя на билете"
+            />
+            <div id="stamps"></div>
             <div class="code"></div>
             <button id="save">Скачать билет ↓</button>
           </div>
@@ -339,12 +380,50 @@
       </p>
       <p>
         Прокручивай страницу, нажимай на годы или используй клавиши ← и →. В каждой эпохе есть что
-        попробовать. В конце можно скачать обратный билет.
+        попробовать. Открой «Игротеку», чтобы выбрать игру и посмотреть, как получить все восемь наград.
+        В конце можно скачать обратный билет. Результаты хранятся в этом браузере.
       </p>
       <small
         >Учебный проект для курса ProfileSchool «Разработка с AI на практике для всех». Сделано с помощью
         Codex.</small
       >
+    </dialog>
+
+    <dialog id="library" aria-labelledby="libTitle">
+      <form method="dialog"><button aria-label="Закрыть">×</button></form>
+      <div class="mini-label">TIME MACHINE / ARCADE</div>
+      <h2 id="libTitle">Игротека</h2>
+      <p id="libStatus"></p>
+      <div id="catalog"></div>
+      <button id="surprise">↻ Случайная игра</button>
+    </dialog>
+    <dialog id="cabinet" aria-labelledby="gameTitle">
+      <div class="game-top">
+        <div>
+          <small id="gameYear"></small>
+          <h2 id="gameTitle"></h2>
+        </div>
+        <button id="gameSound" aria-label="Звук">Звук</button
+        ><button id="leave" aria-label="Закрыть игру">×</button>
+      </div>
+      <div class="stats">
+        <span>Счёт <b id="score">0</b></span
+        ><span id="level"></span><span>Рекорд <b id="high">0</b></span>
+      </div>
+      <div id="screen">
+        <canvas id="field" width="1080" height="720" tabindex="0" aria-label="Игровое поле"></canvas>
+        <div id="cover">
+          <div id="outcome" aria-live="polite"></div>
+          <button id="launch">Играть</button>
+        </div>
+        <div id="prize" role="status"></div>
+      </div>
+      <div id="touch"></div>
+      <p id="manual"></p>
+      <div class="game-bottom">
+        <button id="pause">Ⅱ Пауза</button><button id="restart">↻ Заново</button
+        ><button id="list">Все игры</button>
+      </div>
     </dialog>
   </body>
 </html>
