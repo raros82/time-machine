@@ -10,11 +10,13 @@
       content="Прокрути 55 лет веб-дизайна. Восемь интерактивных эпох от домашних страниц 1995-го до воображаемого интернета 2050-го."
     />
     <link rel="icon" href="assets/hourglass.svg" />
-    <link rel="preload" as="font" href="assets/golos-ru.woff2" type="font/woff2" crossorigin />
+
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="arcade.css" />
-    <script src="app.js?v=2" defer></script>
-    <script src="arcade.js" defer></script>
+    <link rel="stylesheet" href="cosmos.css" />
+    <script src="studio.js" defer></script>
+    <script src="app.js?v=3" defer></script>
+    <script src="arcade.js?v=3" defer></script>
   </head>
   <body data-era="home">
     <header>
@@ -288,40 +290,50 @@
       <section id="y2026">
         <div class="wrap stage">
           <div class="copy">
+            <div class="lab-label"><i></i>Студия генеративной графики</div>
             <strong>2026</strong>
-            <h2>Дизайн по запросу</h2>
+            <h2>Материя света</h2>
             <p>
-              Опиши идею словами, и ИИ предложит варианты. Здесь можно попробовать принцип на миниатюре.
-              Напиши слово, поверни его пальцем или мышью и взорви облако частиц.
+              Код задаёт форму, а ты управляешь светом и движением. Вращай скульптуру, меняй её рельеф
+              или собери своё слово из звёзд.
             </p>
-            <a href="#y2050">Заглянуть в 2050 ↗</a>
+            <a href="#y2050">Дальше в 2050 <span>↗</span></a>
           </div>
           <div class="studio">
-            <canvas
-              id="sculpture"
-              width="820"
-              height="500"
-              aria-label="Вращающаяся объёмная фигура из светящихся частиц"
-            ></canvas>
-            <div class="choices">
-              <button data-shape="0" aria-pressed="true">✦ Кольцо</button
-              ><button data-shape="1" aria-pressed="false">Галактика</button
-              ><button data-shape="2" aria-pressed="false">Волна</button>
+            <div class="artboard">
+              <div class="lab-meta">
+                <span>LIVE&nbsp; / &nbsp;<b id="studioTitle">Узел</b></span
+                ><button id="shot">↓ &nbsp;Скачать постер</button>
+              </div>
+              <canvas
+                id="sculpture"
+                width="1080"
+                height="630"
+                tabindex="0"
+                aria-label="Световая скульптура. Вращай мышью, пальцем или стрелками."
+              ></canvas>
             </div>
-            <form id="typeArt">
-              <input
-                maxlength="9"
-                placeholder="Твоё слово"
-                aria-label="Слово из частиц"
-                required
-                pattern=".*\S.*"
-              /><button>Собрать</button>
-            </form>
-            <div class="studio-tools">
-              <button id="blast">✦ Взрыв</button><button id="color">◉ Палитра</button
-              ><button id="shot">↓ Постер</button>
+            <div class="lab-dock">
+              <div class="choices">
+                <button data-shape="0" aria-pressed="true">Узел</button
+                ><button data-shape="1" aria-pressed="false">Галактика</button
+                ><button data-shape="2" aria-pressed="false">Плазма</button>
+                <button id="color" aria-label="Поменять палитру"><i></i>Палитра</button>
+              </div>
+              <div class="studio-tools">
+                <label>Рельеф<input id="flow" type="range" min="15" max="160" value="100" /></label>
+                <button id="blast">✦ Взрыв</button>
+              </div>
+              <form id="typeArt">
+                <input
+                  maxlength="9"
+                  placeholder="Твоё слово из частиц"
+                  aria-label="Слово из частиц"
+                  required
+                  pattern=".*\S.*"
+                /><button>Собрать ✧</button>
+              </form>
             </div>
-            <small>Эффекты на JavaScript без подключения к ИИ</small>
           </div>
         </div>
       </section>

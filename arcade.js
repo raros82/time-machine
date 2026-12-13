@@ -76,7 +76,7 @@
       "2026",
       "Сила притяжения",
       "Собери 12 звёзд",
-      "Веди ядро за пальцем или мышью. Притягивай звёзды, избегай розовых разломов. У тебя три жизни.",
+      "Направляй ядро мышью, пальцем или стрелками. Собирай золотые звёзды. Пробел или кнопка импульса разрушает красные разломы и притягивает звёзды.",
       gravity,
       12,
       "#ceff89",
@@ -85,7 +85,7 @@
       "2050",
       "Гипертрасса",
       "Пройди 8 порталов",
-      "Меняй полосу стрелками или касанием. Влетай в светящиеся ворота. Можно пропустить только два.",
+      "Веди корабль мышью, пальцем или стрелками к белому прицелу. Он станет зелёным при верном курсе. Три точных пролёта подряд вернут жизнь.",
       race,
       8,
       "#8affec",
@@ -115,7 +115,8 @@
       p.vy += 196 * dt;
       p.life -= dt;
       c.globalAlpha = clamp(p.life * 3, 0, 1);
-      box(p.x, p.y, 4, 4, p.color);
+      if (id >= 6) line(p.x, p.y, p.x - p.vx * 0.03, p.y - p.vy * 0.03, p.color, 1.6);
+      else box(p.x, p.y, 4, 4, p.color);
     }
     c.globalAlpha = 1;
     effects = effects.filter((p) => p.life > 0);
@@ -447,6 +448,75 @@
       },
     };
   }
+
+  // Общие функции для трёх космических игр.
+  const TAU = PI * 2;
+  const skies = {};
+  function backdrop(key, x = 0, y = 0) {
+    const sky = skies[key];
+    if (sky?.naturalWidth) c.drawImage(sky, -12 + x, -8 + y, 564, 376);
+    else {
+      bg("#050919", "#161336");
+      stars();
+    }
+  }
+  function line(x, y, a, b, col, w = 1) {
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(a, b);
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.stroke();
+  }
+  function ring(x, y, r, col, w = 1, start = 0, end = TAU) {
+    c.beginPath();
+    c.arc(x, y, r, start, end);
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.stroke();
+  }
+  function flare(x, y, r, col) {
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    glow(x, y, r, col + "af");
+    c.translate(x, y);
+    c.scale(1, 0.052);
+    glow(0, 0, r * 1.9, col);
+    c.restore();
+  }
+  function readout(text, x, y, size = 10, color = "#eef8ff", align = "left") {
+    c.fillStyle = color;
+    c.font = "bold " + size + "px monospace";
+    c.textAlign = align;
+    c.textBaseline = "middle";
+    c.fillText(text, x, y);
+  }
+  function sweep(f1, f2, duration, amp = 0.05, type = "sine") {
+    if (!soundOn || document.hidden || preview) return;
+    const now = audio.currentTime,
+      osc = audio.createOscillator(),
+      env = audio.createGain();
+    osc.frequency.setValueAtTime(f1, now);
+    osc.frequency.exponentialRampToValueAtTime(f2, now + duration);
+    osc.type = type;
+    env.gain.setValueAtTime(0, now);
+    env.gain.linearRampToValueAtTime(amp, now + 0.025);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(env).connect(audio.destination);
+    osc.start();
+    osc.stop(now + duration + 0.01);
+  }
+  function vignette(col) {
+    const shade = c.createRadialGradient(270, 178, 130, 270, 178, 328);
+    shade.addColorStop(0, "#01031600");
+    shade.addColorStop(1, col);
+    box(0, 0, W, H, shade);
+  }
+  function vertical() {
+    return +pressed.has("ArrowDown") - +pressed.has("ArrowUp");
+  }
+
+  // Гравитация. Жёлтые искры движутся по спирали, импульс разбивает разломы в радиусе действия.
   function gravity() {
     let x = 270,
       y = 180,
@@ -454,167 +524,532 @@
       ty = y,
       t = 0,
       lives = 3,
-      safe = 1;
-    const dots = Array.from({ length: 14 }, () => [20 + rand(500), 20 + rand(320)]),
-      danger = [];
+      safe = 1,
+      charge = 1,
+      wave = null,
+      spawn = 1.65,
+      chain = 0,
+      streak = 0,
+      level = 1,
+      flash = 0;
+    const gems = [],
+      danger = [],
+      trail = [];
+    function gem(a, b) {
+      gems.push({ x: a, y: b, p: rand(TAU), vx: 0, vy: 0 });
+    }
+    for (let i = 0; i < 13; i++) {
+      let a = i * 2.4,
+        r = 95 + (64 * (i % 3)) / 2;
+      gem(270 + 1.44 * cos(a) * r, 180 + sin(a) * r * 0.88);
+    }
+    function hazard(a, b, vx, vy, r) {
+      danger.push({ x: a, y: b, vx, vy, r, angle: rand(TAU), twist: rand(2) + 1 });
+    }
+    hazard(96, 90, 24, 11, 14);
+    hazard(443, 270, -26, -14, 16);
+    function pulse() {
+      if (charge < 1 || state !== "live") return;
+      charge = 0;
+      wave = { x, y, r: 0 };
+      safe = Math.max(safe, 0.68);
+      sweep(335, 37, 0.63, 0.12);
+      burst(x, y, "#8aefff", 13);
+    }
     function move(a, b) {
-      tx = clamp(a, 12, 528);
-      ty = clamp(b, 12, 348);
+      tx = clamp(a, 13, 527);
+      ty = clamp(b, 14, 346);
+    }
+    return {
+      tap: move,
+      move,
+      key(k) {
+        if (k === "Space") pulse();
+      },
+      update(dt) {
+        t += dt;
+        safe -= dt;
+        streak -= dt;
+        spawn -= dt;
+        flash -= dt;
+        charge = Math.min(1, charge + dt * 0.17);
+        const next = 1 + Math.floor(points / 12);
+        if (next !== level) {
+          level = next;
+          charge = 1;
+          lives = Math.min(3, lives + 1);
+          sweep(222, 1230, 0.45);
+        }
+        if (axis() || vertical()) move(tx + axis() * dt * 307, ty + vertical() * dt * 307);
+        const speed = Math.min(1, dt * 11, (dt * 407) / (Math.hypot(tx - x, ty - y) || 1));
+        x += (tx - x) * speed;
+        y += (ty - y) * speed;
+        if (!trail.length || Math.hypot(x - trail[0].x, y - trail[0].y) > 2) trail.unshift({ x, y });
+        if (trail.length > 30) trail.pop();
+        if (wave) {
+          wave.r += dt * 330;
+          if (wave.r > 203) wave = null;
+        }
+        for (const p of gems) {
+          const dx = x - p.x,
+            dy = y - p.y,
+            d = Math.hypot(dx, dy);
+          const force = wave && Math.hypot(p.x - wave.x, p.y - wave.y) < wave.r;
+          if (d < 69 || force) {
+            p.vx += (dx * 23 - dy * 11) * dt;
+            p.vy += (dy * 23 + dx * 11) * dt;
+          } else {
+            p.vx += cos(t + p.p) * dt * 6;
+            p.vy += sin(t + p.p) * dt * 6;
+          }
+          p.vx *= 1 - 3 * dt;
+          p.vy *= 1 - 3 * dt;
+          p.x = clamp(p.x + dt * p.vx, 18, 522);
+          p.y = clamp(p.y + dt * p.vy, 22, 334);
+          if (d < 22) {
+            chain = streak > 0 ? chain + 1 : 1;
+            streak = 1.6;
+            score();
+            charge = Math.min(1, charge + 0.055);
+            burst(p.x, p.y, "#ffe8a9", 8);
+            tone(372 * 2 ** ((chain % 9) / 9), 0.24, 0.08);
+            do {
+              p.x = 24 + rand(490);
+              p.y = 30 + rand(295);
+            } while (Math.hypot(p.x - x, p.y - y) < 98);
+            p.vx = p.vy = 0;
+          }
+        }
+        if (spawn < 0) {
+          const a = rand(TAU),
+            u = 270 + 330 * cos(a),
+            v = 180 + 245 * sin(a);
+          const s = 65 + rand(26) + Math.min(90, level * 10),
+            dir = Math.atan2(y - v, x - u);
+          hazard(u, v, s * cos(dir), s * sin(dir), 10 + rand(7));
+          spawn = Math.max(0.45, 1.75 - level * 0.146);
+        }
+        for (let i = danger.length - 1; i >= 0; i--) {
+          const p = danger[i];
+          p.x += dt * p.vx;
+          p.y += dt * p.vy;
+          p.angle += dt * p.twist;
+          const hit = Math.hypot(x - p.x, y - p.y) < p.r + 13;
+          if (wave && Math.hypot(p.x - wave.x, p.y - wave.y) < wave.r + p.r) {
+            burst(p.x, p.y, "#ff558c", 19);
+            danger.splice(i, 1);
+            tone(240, 0.22);
+          } else if (hit && safe <= 0) {
+            safe = 1.55;
+            flash = 0.4;
+            chain = 0;
+            lives--;
+            danger.splice(i, 1);
+            sweep(164, 48, 0.44, 0.09, "triangle");
+            if (lives <= 0) return finish("Ядро погасло");
+          } else if (p.x < -92 || p.x > 632 || p.y < -92 || p.y > 452) danger.splice(i, 1);
+        }
+        hud("♥".repeat(lives) + " · Волна " + level);
+      },
+      paint() {
+        c.save();
+        backdrop("nebula", (270 - x) * 0.029, (180 - y) * 0.038);
+        box(0, 0, W, H, "#06041833");
+        c.globalCompositeOperation = "lighter";
+        for (let j = 0; j < 135; j++) {
+          const a = j * 2.4 + t * 0.16,
+            r = (j * 37.3 + t * 9) % 336;
+          const xx = x + r * cos(a),
+            yy = y + r * sin(a);
+          box(xx, yy, 1.1, 1.1, "#c8daff8f");
+        }
+        for (let i = trail.length - 1; i >= 0; i--)
+          disk(trail[i].x, trail[i].y, 12 - i * 0.37, "#4e65ee1c");
+        for (let p of gems) {
+          const k = 1 + 0.18 * cos(p.p + t * 3);
+          if (Math.hypot(p.x - x, p.y - y) < 72) line(x, y, p.x, p.y, "#9cf6ff9e", 1);
+          glow(p.x, p.y, 20 * k, "#ff9e357d");
+          star(p.x, p.y, 10 * k, "#ffbd4b");
+          star(p.x, p.y, 6 * k, "#fff5b9");
+          ring(p.x, p.y, 9 * k, "#ffd77e88", 0.7);
+        }
+        c.globalCompositeOperation = "source-over";
+        for (let p of danger) {
+          c.save();
+          c.translate(p.x, p.y);
+          c.rotate(Math.atan2(p.vy, p.vx));
+          const r = p.r;
+          poly("#fa34666a", [-r * 4, 0], [0, -r * 0.7], [0, r * 0.7]);
+          line(-r * 3, 0, 0, 0, "#ffafde9f", 1.5);
+          glow(0, 0, r * 2.4, "#ff1867be");
+          c.rotate(p.angle);
+          for (let i = 0; i < 8; i++) {
+            c.rotate(PI / 4);
+            poly(
+              i % 2 ? "#c71d51" : "#fe3674",
+              [r * 1.38, 0],
+              [r * 0.45, r * 0.6],
+              [0, 0],
+              [r * 0.72, -r * 0.37],
+            );
+            line(r * 0.5, r * 0.25, r * 1.3, 0, "#ffb9c4", 1.1);
+          }
+          disk(0, 0, r * 0.58, "#370422");
+          ring(0, 0, r * 0.58, "#ff97ab", 1.2);
+          star(0, 0, r * 0.53, "#ffb1b1");
+          c.restore();
+        }
+        const ready = charge >= 1;
+        if (!preview && id === 6) {
+          const control = $("#touch button");
+          const text = ready ? "✦ Импульс" : "Заряд " + Math.floor(100 * charge) + "%";
+          if (control && control.textContent !== text) {
+            control.textContent = text;
+            control.style.setProperty("--charge", Math.floor(100 * charge) + "%");
+            control.setAttribute("aria-disabled", String(!ready));
+          }
+        }
+        c.save();
+        c.translate(x, y);
+        c.rotate(-0.32);
+        for (let j = 0; j < 24; j++) {
+          const radius = 26 + j * 1.18;
+          c.save();
+          c.scale(1, 0.21 + j * 0.004);
+          ring(
+            0,
+            0,
+            radius,
+            j % 4 ? "#a44bff80" : "#94daffad",
+            j % 3 ? 1.3 : 0.7,
+            t + j * 3,
+            t + j * 3 + 4.3,
+          );
+          c.restore();
+        }
+        c.restore();
+        glow(x, y, 78, "#5a25ebc9");
+        glow(x, y, 44, "#45f6ffbd");
+        c.save();
+        c.translate(x, y);
+        for (let i = 0; i < 6; i++) {
+          c.rotate(PI / 3);
+          ring(0, 0, 29 + sin(t * 4) * 2, ready ? "#b2fffe" : "#9284d9", 1.4, t, t + 0.65);
+          for (let j = 0; j < 32; j++) {
+            const a = j * 0.089 + t * 1.7,
+              r = 19 + j * j * 0.052;
+            disk(cos(a) * r, sin(a) * r, 1.32 - j * 0.032, j % 3 ? "#8fddffaa" : "#e7d0ff");
+          }
+        }
+        c.rotate(-0.36);
+        c.scale(1, 0.32);
+        for (let i = 0; i < 6; i++) ring(0, 0, 31 + i * 2, "#8bfbff9c", 0.9);
+        c.restore();
+        disk(x, y, 16, "#010015");
+        ring(x, y, 17, "#c8ffff", 2.2);
+        ring(x, y, 20, "#b9a4ff", 1.4, t * 0.9, t * 0.9 + 3);
+        flare(x - 13, y - 9, 10, "#8beaff");
+        c.save();
+        c.translate(x, y);
+        c.rotate(-0.32);
+        c.scale(1, 0.18);
+        ring(0, 0, 32, "#aeaffe", 3, 0, PI);
+        ring(0, 0, 34, "#f4faff", 1.5, 0, PI);
+        c.restore();
+        if (safe > 0) ring(x, y, 36, "#86f5fa85", 1);
+        if (wave) {
+          c.globalAlpha = 1 - wave.r / 215;
+          ring(wave.x, wave.y, wave.r, "#82fffa", 5);
+          ring(wave.x, wave.y, wave.r * 0.93, "#e2ffff", 1);
+          c.globalAlpha = 1;
+        }
+        vignette(flash > 0 ? "#ed004bda" : "#0500169c");
+        if (!preview) {
+          box(12, 325, 151, 24, "#08091dcc", 9);
+          readout("ИМПУЛЬС", 21, 337, 11, "#d0fcff");
+          box(81, 334, 72, 5, "#383753", 3);
+          box(81, 334, 72 * charge, 5, ready ? "#82fff9" : "#b89eff", 3);
+          if (streak > 0 && chain > 1) readout("СЕРИЯ ×" + chain, 523, 337, 14, "#ffe2a0", "right");
+        }
+        c.restore();
+      },
+    };
+  }
+
+  // Корпус корабля задан в локальных 3D-координатах. Камера смотрит вслед кораблю.
+  function starship(x, y, roll, pitch, t, boost, scale = 1) {
+    const faces = [];
+    function project([a, b, z]) {
+      const py = b * cos(pitch) + z * sin(pitch),
+        pz = z * cos(pitch) - b * sin(pitch);
+      const k = (scale * 180) / (180 + pz);
+      return [x + k * (a * cos(roll) - py * sin(roll)), y + k * (a * sin(roll) + py * cos(roll)), pz];
+    }
+    function face(col, ...verts) {
+      const p = verts.map(project);
+      faces.push([p.reduce((s, v) => s + v[2], 0) / p.length, col, p]);
+    }
+    for (let s of [-1, 1]) {
+      const l = s < 0;
+      const wing = [s * 47, 3, -16],
+        tip = [s * 42, -4, -31],
+        base = [s * 8, -6, 21],
+        root = [s * 10, 5, -21];
+      face(l ? "#d5eafa" : "#687591", base, wing, [s * 20, 0, 12]);
+      face(l ? "#6b86a5" : "#3e4a70", base, wing, root);
+      face("#111f36", wing, root, tip);
+      face("#3af7ff", [s * 46, 3, -16], [s * 40, 3, -17], tip);
+      face(l ? "#fff2c2" : "#b9daef", [s * 8, -3, 17], [s * 32, 0, -14], [s * 24, -3, -16]);
+      face("#101d32", [s * 7, -1, 43], root, [0, 8, -20], [0, 0, 54]);
+      face(l ? "#f7f3ef" : "#7785a2", [0, 0, 54], [s * 13, 0, -17], [0, -12, 1]);
+      face(l ? "#647594" : "#2f3a56", [0, -12, 1], [s * 13, 0, -17], [0, -6, -28]);
+      face("#142840", [0, -5, 37], [s * 6, -8, 4], [0, -14, 6]);
+      face("#57cfe9", [0, -14, 6], [s * 5, -8, 6], [0, -10, 0]);
+      face(l ? "#ef914a" : "#a33f24", [s * 7, -7, -8], [s * 15, -21, -23], [s * 12, 1, -22]);
+      face("#182238", [s * 15, -21, -23], [s * 17, -19, -24], [s * 12, 1, -22]);
+      face("#071731", [s * 14, 2, -19], [0, -6, -28], [0, 8, -20]);
+      // Внешняя консоль, гребень крыла и корпус двигателя
+      face(l ? "#d4edff" : "#6d81ae", [s * 18, 0, 17], [s * 50, 1, -17], [s * 35, -6, -10]);
+      face("#222c48", [s * 18, 0, 17], [s * 35, -6, -10], [s * 17, -8, -17]);
+      face(
+        l ? "#96b6ce" : "#7386aa",
+        [s * 35, -6, -10],
+        [s * 50, 1, -17],
+        [s * 36, 0, -21],
+        [s * 17, -8, -17],
+      );
+      face("#294365", [s * 35, -6, -10], [s * 52, -11, -19], [s * 50, 1, -17]);
+      face("#ff8d43", [s * 50, -3, -17], [s * 52, -11, -19], [s * 48, -3, -15]);
+      face("#e1edff", [s * 13, -5, 16], [s * 21, -2, 4], [s * 21, -3, -24], [s * 11, -7, -27]);
+      face(
+        l ? "#f6d4c6" : "#889aba",
+        [s * 16, -7, 9],
+        [s * 27, 1, 0],
+        [s * 27, 1, -21],
+        [s * 18, -5, -24],
+      );
+      face("#24374f", [s * 19, -3, -24], [s * 27, 1, -21], [s * 23, 6, -26], [s * 11, 5, -30]);
+      face("#384866", [s * 9, -3, 1], [s * 13, -18, -24], [s * 17, -1, -27]);
+      face("#ee8f55", [s * 10, -5, -14], [s * 13, -18, -24], [s * 14, -15, -25], [s * 12, -5, -18]);
+    }
+    for (const [, col, p] of faces.sort((a, b) => b[0] - a[0])) {
+      poly(col, ...p);
+      c.lineWidth = 0.42;
+      c.strokeStyle = col;
+      c.stroke();
+    }
+    for (const s of [-1, 1]) {
+      const led = (a, b, col, w) => line(...project(a).slice(0, 2), ...project(b).slice(0, 2), col, w);
+      led([s * 13, -18, -24], [s * 17, -1, -27], "#bad9fe", 0.8);
+      led([s * 23, 1, -23], [s * 45, 1, -18], "#091428", 3.3);
+      led([s * 25, 1, -23], [s * 44, 1, -18], "#6cdeff", 0.9);
+      led([s * 32, -2, -16], [s * 45, -4, -17], "#e1ecfc", 0.7);
+      const [wx, wy] = project([s * 51, -10, -19]);
+      flare(wx, wy, 6, s > 0 ? "#32fafe" : "#ff3a1c");
+      const [a, b] = project([s * 9, 1, -30]);
+      const [u, v] = project([s * 22, 1, -26]);
+      line(a, b, u, v, "#02111e", 11);
+      line(a, b, u, v, "#375275", 8);
+      line(a, b, u, v, "#00c2ff", 5);
+      line(a, b, u, v, "#dcffff", 2);
+      for (let i = 0; i < 4; i++)
+        led([s * (11 + 3 * i), -2, -29 + i], [s * (11 + 3 * i), 4, -29 + i], "#005796", 0.62);
+      c.save();
+      c.translate((a + u) * 0.5, (b + v) * 0.5);
+      c.rotate(roll * 0.47);
+      c.globalCompositeOperation = "lighter";
+      const len = scale * (42 + sin(t * 68) * 5 + boost * 45);
+      const grad = c.createLinearGradient(0, 0, 0, len);
+      grad.addColorStop(0, "#7bffff");
+      grad.addColorStop(0.19, "#1287ff9c");
+      grad.addColorStop(1, "#2030ff00");
+      poly(grad, [-6, 0], [6, 0], [s * 8, len]);
+      glow(0, 0, 19, "#1ccfff");
+      c.restore();
+    }
+  }
+  function paintGate(x, y, r, t, lit, col, near) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(t * 0.26);
+    c.globalAlpha = near ? 1 : 0.62;
+    c.globalCompositeOperation = "lighter";
+    for (let j = 0; j < 4; j++)
+      ring(0, 0, r, col + ["12", "24", "77", "df"][j], r * [0.42, 0.22, 0.095, 0.033][j]);
+    c.globalCompositeOperation = "source-over";
+    for (let i = 0; i < 12; i++) {
+      const a = (TAU * i) / 12;
+      ring(0, 0, r * 1.114, "#101d38", r * 0.118, a, a + 0.485);
+      ring(0, 0, r * 1.158, i % 3 ? "#8594ac" : "#e6e4d6", r * 0.023, a, a + 0.45);
+      ring(0, 0, r * 1.1, col, r * 0.034, a + 0.04, a + 0.18);
+      ring(0, 0, r * 0.911, col + "ac", r * 0.018, a + t * 0.32, a + t * 0.32 + 0.27);
+      if (i % 3 === 0) {
+        const px = r * 1.105 * cos(a),
+          py = r * 1.105 * sin(a);
+        flare(px, py, r * 0.27, col);
+        disk(px, py, r * 0.031, "#fff");
+      }
+    }
+    ring(0, 0, r, lit ? "white" : col, r * 0.04);
+    if (lit) disk(0, 0, r * 0.9, col + "18");
+    c.restore();
+  }
+  function race() {
+    let x = 270,
+      y = 231,
+      tx = x,
+      ty = y,
+      vx = 0,
+      vy = 0,
+      t = 0,
+      stage = 0,
+      lives = 3,
+      combo = 0,
+      progress = 0.28,
+      boost = 0,
+      damage = 0,
+      prevGate;
+    const lanes = [
+      [270, 190],
+      [407, 121],
+      [244, 92],
+      [120, 213],
+      [262, 251],
+      [411, 207],
+      [310, 106],
+      [146, 129],
+    ];
+    const gates = lanes.map(([x, y]) => ({ x, y }));
+    function move(a, b) {
+      tx = clamp(a, 51, 489);
+      ty = clamp(b, 54, 291);
+    }
+    function view(p, z) {
+      const size = 1 / (1 + 1.65 * z);
+      return [
+        270 + (p.x - 270) * size - (x - 270) * (1 - size) * 0.21,
+        160 + (p.y - 160) * size - (y - 160) * (1 - size) * 0.2,
+        size,
+      ];
     }
     return {
       tap: move,
       move,
       update(dt) {
         t += dt;
-        safe -= dt;
-        if (pressed.size)
-          move(
-            tx + axis() * dt * 285,
-            ty + (Number(pressed.has("ArrowDown")) - Number(pressed.has("ArrowUp"))) * dt * 285,
-          );
-        x += (tx - x) * dt * 8;
-        y += (ty - y) * dt * 8;
-        for (let p of dots) {
-          const d = Math.hypot(x - p[0], y - p[1]);
-          if (d < 65) {
-            p[0] += (x - p[0]) * dt * 5;
-            p[1] += (y - p[1]) * dt * 5;
-          }
-          if (d < 17) {
-            burst(...p, "#dfff75", 8);
+        boost = Math.max(0, boost - dt * 1.55);
+        damage = Math.max(0, damage - dt * 2);
+        if (axis() || vertical()) move(tx + axis() * dt * 330, ty + vertical() * dt * 285);
+        vx += (clamp((tx - x) * 12, -465, 465) - vx) * dt * 18;
+        vy += (clamp((ty - y) * 12, -425, 425) - vy) * dt * 18;
+        x += vx * dt;
+        y += vy * dt;
+        progress += dt * Math.min(1.17, 0.53 + 0.027 * stage);
+        if (progress >= 1) {
+          const target = gates.shift(),
+            d = Math.hypot(x - target.x, y - target.y);
+          prevGate = target;
+          if (d < 66) {
             score();
-            tone(550 + (points % 7) * 50, 0.1);
-            p[0] = 20 + rand(500);
-            p[1] = 20 + rand(320);
-          }
-        }
-        if (!danger.length || danger.at(-1).x < 540 - Math.max(72, 196 - points * 1.5))
-          danger.push({ x: 568, y: rand(292) + 34 });
-        danger.forEach((p) => {
-          p.x -= dt * Math.min(290, 134 + points * 1.6);
-          if (safe <= 0 && Math.hypot(x - p.x, y - p.y) < 31) {
-            lives--;
-            safe = 1.4;
-            tone(95, 0.23);
-            if (!lives) finish("Разлом");
-          }
-        });
-        if (danger[0].x < -25) danger.shift();
-        hud("♥".repeat(lives));
-      },
-      paint() {
-        bg("#08081b", "#050f13");
-        stars(t * 0.35);
-        dots.forEach(([a, b]) => {
-          glow(a, b, 16, "#c6ff566e");
-          star(a, b, 9, "#d5ff70");
-        });
-        for (const p of preview
-          ? [
-              { x: 140, y: 111 },
-              { x: 420, y: 250 },
-            ]
-          : danger) {
-          glow(p.x, p.y, 41, "#ff2657");
-          c.save();
-          c.translate(p.x, p.y);
-          c.rotate(t * 3);
-          star(0, 0, 25, "#ff3679");
-          disk(0, 0, 7, "white");
-          c.restore();
-        }
-        glow(x, y, 72, "#68ffb68c");
-        for (let i = 0; i < 150; i++) {
-          let a = i * 0.15 + t * 2,
-            r = 12 + i * 0.345;
-          disk(x + r * cos(a), y + sin(a) * r, 1.8, "#91fff0");
-        }
-        disk(x, y, 12, safe > 0 ? "#78faff" : "#ebffc1");
-      },
-    };
-  }
-  function race() {
-    let lane = 1,
-      car = 1,
-      next = 1,
-      lives = 3,
-      t = 0,
-      travel = preview ? 0.68 : 0;
-    function choose(dir) {
-      lane = clamp(lane + dir, 0, 2);
-    }
-    return {
-      key(k) {
-        if (k === "ArrowLeft") choose(-1);
-        if (k === "ArrowRight") choose(1);
-      },
-      tap(x) {
-        lane = clamp(Math.floor(x / 180), 0, 2);
-      },
-      update(dt) {
-        t += dt;
-        travel += dt * Math.min(1.42, 0.64 + points * 0.035);
-        car += (lane - car) * Math.min(1, dt * 19);
-        if (travel >= 1) {
-          if (lane === next) {
-            burst(270 + (lane - 1) * 185, 287, "#65fff9", 24);
-            score();
-            tone(780, 0.12);
+            combo = d < 30 ? combo + 1 : 0;
+            boost = combo > 0 ? 1 : 0.57;
+            if (combo > 0 && combo % 3 === 0) lives = Math.min(3, lives + 1);
+            burst(x, y, "#7dfaff", 18);
+            sweep(160, 830 + combo * 35, 0.32, 0.055);
           } else {
-            tone(116, 0.23);
-            if (!--lives) return finish("Портал закрыт");
+            damage = 1;
+            combo = 0;
+            lives--;
+            sweep(170, 40, 0.39, 0.1, "triangle");
+            if (!lives) return finish("Связь потеряна");
           }
-          travel -= 1;
-          next = (next + 1 + Math.floor(rand(2))) % 3;
+          let p;
+          do {
+            p = { x: 85 + rand(370), y: 78 + rand(194) };
+          } while (Math.hypot(p.x - gates.at(-1).x, p.y - gates.at(-1).y) > 265);
+          gates.push(p);
+          stage++;
+          progress -= 1;
         }
-        hud("♥".repeat(lives) + " · " + Math.round(160 + points * 14) + " км/ч");
+        hud("♥".repeat(lives) + " · " + Math.round(285 + stage * 21 + boost * 110) + " км/ч");
       },
       paint() {
-        bg("#0d082d", "#711160", "#080521");
-        stars();
-        glow(270, 98, 140, "#fc306c");
-        disk(270, 98, 65, "#ffac65");
-        for (let i = 0; i < 7; i++) box(202, 58 + i * 10, 136, 1 + i * 0.62, "#da335c");
-        for (let i = 0; i < 32; i++) {
-          let h = 20 + 37 * (sin(i * 312) + 1);
-          box(i * 18, 152 - h, 17, h, "#160932");
-          for (let j = 0; j < h / 12; j++)
-            box(i * 18 + 4, 158 - h + j * 11, 6, 2, i % 2 ? "#7b45cc" : "#ec3291");
+        c.save();
+        backdrop("orbit", (270 - x) * 0.047, (150 - y) * 0.04);
+        const dist = preview || state === "ready" ? 0.77 : progress;
+        const col = stage % 12 < 4 ? "#45ebff" : stage % 12 < 8 ? "#ffaf42" : "#cd81ff";
+        const [gx, gy, scale] = view(gates[0], 1 - dist),
+          aligned = Math.hypot(x - gates[0].x, y - gates[0].y) < 66;
+        const f = 270 - (x - 270) * 0.18,
+          g = 155 - (y - 170) * 0.12;
+        if (!reduced.matches || preview)
+          for (let i = 0; i < 112; i++) {
+            const d = (i * 0.618 + stage + dist) % 1,
+              a = i * 68.29,
+              r = 44 + d * d * 325,
+              l = 1 + d * d * (12 + boost * 60);
+            line(
+              f + r * cos(a),
+              g + r * sin(a),
+              f + (r + l) * cos(a),
+              g + (r + l) * sin(a),
+              i % 4 ? "#ddfaff6b" : "#56faffaa",
+              0.3 + d * 0.9,
+            );
+          }
+        if (!preview)
+          for (let i = 2; i > 0; i--) {
+            const [a, b, k] = view(gates[i], i + 1 - dist);
+            paintGate(a, b, k * 75, t * 0.7, false, "#849dca", false);
+          }
+        paintGate(gx, gy, scale * 75, t, aligned, col, true);
+        if (prevGate && dist < 0.45) {
+          c.globalAlpha = 1 - dist / 0.45;
+          ring(prevGate.x, prevGate.y, 76 + dist * 780, damage > 0 ? "#ff5454" : col, 5);
+          c.globalAlpha = 1;
         }
-        box(0, 150, W, 210, "#090e2a");
-        for (let i = -5; i <= 5; i++)
-          poly(
-            i % 2 ? "#38aff9" : "#bf3dce",
-            [270 + i * 17, 150],
-            [270 + i * 126 - 2, 360],
-            [270 + i * 126 + 2, 360],
-          );
-        for (let i = 0; i < 14; i++) {
-          let z = ((i / 14 + t * 0.7) % 1) ** 2;
-          box(0, 151 + 209 * z, 540, 1 + 2 * z, "#463d8f");
+        if (!preview) {
+          const px = gates[0].x,
+            py = gates[0].y;
+          c.setLineDash([2, 5]);
+          line(x, y, px, py, "#f4feff99", 1.4);
+          c.setLineDash([]);
+          for (let j = 0; j < 4; j++)
+            ring(
+              px,
+              py,
+              14,
+              aligned ? "#aaffb5" : "#ffffff",
+              1.8,
+              (j * PI) / 2 + 0.2,
+              (j * PI) / 2 + 1.33,
+            );
+          disk(px, py, 2, "white");
         }
-        const z = travel ** 2,
-          gw = 26 + 116 * z,
-          gx = 270 + (next - 1) * (36 + 154 * z),
-          gy = 150 + 160 * z;
-        c.shadowBlur = 18;
-        c.shadowColor = "#54ffdf";
-        box(gx - gw / 2, gy - gw * 0.76, gw, 7, "#a3fff8");
-        for (let j of [-1, 1]) box(gx + j * (gw / 2 - 3), gy - gw * 0.76, 6, gw * 0.76, "#5affef");
-        c.shadowBlur = 0;
-        const x = 270 + (car - 1) * 185;
-        glow(x, 316, 54, "#21bcff");
-        poly("#ece2ff", [x - 55, 316], [x - 22, 281], [x + 22, 281], [x + 55, 316], [x, 307]);
-        poly("#824de4", [x - 36, 310], [x, 266], [x + 36, 310]);
-        poly("#0a1941", [x - 21, 300], [x, 276], [x + 21, 300]);
-        box(x - 28, 305, 56, 5, "#ff7de8");
-        for (let i of [-1, 1])
-          poly(
-            "#5fffff",
-            [x + 22 * i - 5, 316],
-            [x + 22 * i + 5, 316],
-            [x + 22 * i, 344 + sin(t * 40) * 8],
-          );
+        starship(
+          x,
+          y,
+          clamp(vx * 0.00165, -0.73, 0.73),
+          -0.37 + vy * 0.00054,
+          t,
+          boost,
+          preview ? 1.2 : 0.92,
+        );
+        vignette(damage > 0 ? "#e12351c9" : boost > 0.48 ? "#29d6ff8c" : "#020716bf");
+        if (!preview) {
+          if (aligned) {
+            for (let i = 0; i < 2; i++) {
+              const a = i * PI + 0.5;
+              ring(x, y, 44, "#9dffe5d1", 1.4, a, a + 2.1);
+            }
+          }
+          box(14, 13, 145, 26, "#010821bf", 8);
+          readout("СЕКТОР  " + String(1 + Math.floor(stage / 8)).padStart(2, "0"), 26, 26, 12);
+          for (let i = 0; i < 8; i++) box(18 + i * 17, 46, 14, 3, i < stage % 8 ? col : "#d4ebff55");
+          if (combo > 0) readout("ТОЧНО ×" + combo, 519, 25, 13, col, "right");
+          if (damage > 0.23) label("Мимо", 270, 303, 17, "#ffb5b4");
+        }
+        c.restore();
       },
     };
   }
@@ -869,6 +1304,7 @@
 
   // Общие правила запуска и остановки. Скорость игры не зависит от частоты дисплея.
   function overlay(title, cta) {
+    cabinet.dataset.status = state;
     $("#outcome").textContent = title;
     $("#launch").textContent = cta;
     $("#cover").hidden = false;
@@ -891,7 +1327,7 @@
     session.paint();
   }
   function frameLoop(now) {
-    if (state !== "live") return;
+    if (state !== "live" || !cabinet.open) return;
     let dt = Math.min(0.08, (now - last) / 1000);
     const elapsed = dt;
     last = now;
@@ -907,6 +1343,7 @@
   function start() {
     if (state !== "paused") reset();
     state = "live";
+    cabinet.dataset.status = state;
     $("#cover").hidden = true;
     $("#pause").disabled = false;
     $("#pause").textContent = "Ⅱ Пауза";
@@ -926,12 +1363,15 @@
   function openGame(i) {
     if (library.open) library.close();
     id = i;
+    cabinet.classList.toggle("space", id >= 6);
+    cabinet.dataset.game = i;
     state = "ready";
     cabinet.style.setProperty("--light", games[i][6]);
     $("#gameYear").textContent = "TIME MACHINE  /  " + games[i][0];
     $("#gameTitle").textContent = games[i][1];
     $("#gameSound").textContent = soundOn ? "Звук вкл." : "Звук выкл.";
     $("#manual").textContent = games[i][3];
+    if (id === 6) $("#manual").textContent += " Заряд восстанавливается со временем и за каждую звезду.";
     if (id === 2) $("#manual").textContent += " Трек «" + tracks[track][0] + "».";
     if (id === 3) $("#manual").textContent += " С клавиатуры — стрелки и пробел.";
     const keys = [
@@ -941,16 +1381,23 @@
       [],
       ["Space"],
       [],
+      ["Space"],
       [],
-      ["ArrowLeft", "ArrowRight"],
       ["ArrowLeft", "ArrowUp", "ArrowRight"],
     ][i];
     $("#touch").replaceChildren();
     for (const key of keys) {
       const btn = document.createElement("button");
       btn.textContent =
-        { ArrowUp: "↑", ArrowLeft: "←", ArrowDown: "↓", ArrowRight: "→", Space: "Взлететь" }[key] ||
-        key.slice(-1);
+        {
+          ArrowUp: "↑",
+          ArrowLeft: "←",
+          ArrowDown: "↓",
+          ArrowRight: "→",
+          Space: id === 6 ? "✦ Импульс" : "Взлететь",
+        }[key] || key.slice(-1);
+      if (id === 8)
+        btn.ariaLabel = key === "ArrowUp" ? "Тяга" : key === "ArrowLeft" ? "Влево" : "Вправо";
       btn.onpointerdown = (e) => {
         e.preventDefault();
         btn.setPointerCapture(e.pointerId);
@@ -1087,7 +1534,27 @@
     copy.insertBefore(button, copy.querySelector("a"));
     const card = document.createElement("button");
     card.innerHTML = '<img alt=""><span>' + year + " · " + title + "</span><small></small>";
-    card.querySelector("img").src = thumb.toDataURL();
+    if (i < 6) card.querySelector("img").src = thumb.toDataURL();
+    else {
+      const art = document.createElement("canvas");
+      art.width = W;
+      art.height = H;
+      card.querySelector("img").replaceWith(art);
+      art.getContext("2d").drawImage(thumb, 0, 0);
+      const key = i === 6 ? "nebula" : "orbit";
+      const pic = (skies[key] = new Image());
+      pic.onload = () => {
+        const prev = c;
+        c = thumb.getContext("2d");
+        preview = true;
+        make().paint();
+        preview = false;
+        c = prev;
+        art.getContext("2d").drawImage(thumb, 0, 0);
+        if (cabinet.open && id === i && state === "ready") session.paint();
+      };
+      pic.src = "assets/" + key + ".webp";
+    }
     card.onclick = () => openGame(i);
     cards.push(card);
     $("#catalog").append(card);
@@ -1123,11 +1590,16 @@
   $("#surprise").onclick = () => openGame(Math.floor(rand(8)));
   updateAlbum();
 
+  skies.luna = new Image();
+  skies.luna.onload = () => {
+    if (cabinet.open && id === 8 && state === "ready") session.paint();
+  };
+  skies.luna.src = "assets/luna.webp";
   games.push([
     "1984",
     "Тихая посадка",
     "Посади модуль на платформу",
-    "Удерживай ↑ или поле для тяги, ← и → для манёвра. Над площадкой погаси обе скорости до 25. Береги топливо.",
+    "Удерживай ↑ или касайся поля для тяги. Стрелки ← и → меняют курс. Сядь между маяками, когда обе скорости зелёные. Впереди три базы.",
     lander,
     1,
     "#98ffc5",
@@ -1137,18 +1609,90 @@
   } catch {
     scores.push(0);
   }
+
+  // Лунный спуск. Каждый этап меняет рельеф, гравитацию и допустимую скорость.
   function lander() {
-    let x = 138,
-      y = 48,
-      vx = 17,
-      vy = 5,
-      fuel = 100,
+    let x,
+      y,
+      vx,
+      vy,
+      fuel,
+      pad,
       touch = false,
-      pad = 260 + rand(140),
-      t = 0;
-    const heights = Array.from({ length: 55 }, (_, i) =>
-      Math.abs(i * 10 - pad) < 59 ? 307 : 280 + sin(i * 0.45) * 24 + rand(24),
-    );
+      t = 0,
+      thrust = false,
+      roll = 0,
+      mission = 0,
+      limit,
+      width,
+      heights,
+      landed = 0,
+      report = "";
+    function enter() {
+      pad = [356, 172, 386][mission];
+      x = [176, 393, 122][mission];
+      y = 69;
+      vx = [24, -21, 18][mission];
+      vy = 9;
+      fuel = [100, 92, 83][mission];
+      width = [62, 50, 43][mission];
+      limit = [32, 28, 25][mission];
+      heights = Array.from({ length: 541 }, (_, i) => {
+        const d = Math.abs(i - pad) - width - 4;
+        return (
+          302 -
+          clamp(d / 48, 0, 1) *
+            (13 + 16 * sin(i * 0.04 + mission) + 4 * sin(i * 0.25) + 6 * cos(i * 0.12) + rand(4))
+        );
+      });
+      thrust = false;
+      roll = 0;
+      touch = false;
+      landed = 0;
+    }
+    enter();
+    function module() {
+      c.save();
+      c.translate(x, y);
+      c.rotate(roll);
+      if (thrust && !landed) {
+        const r = 34 + sin(t * 64) * 6;
+        const tail = c.createLinearGradient(0, 11, 0, 10 + r);
+        tail.addColorStop(0, "#fff");
+        tail.addColorStop(0.26, "#9bffff");
+        tail.addColorStop(0.65, "#399afb9c");
+        tail.addColorStop(1, "#5e85e500");
+        poly(tail, [-5, 9], [5, 9], [10, r + 12], [0, r - 1], [-9, r + 10]);
+        glow(0, 17, 32, "#4fbdffba");
+        flare(0, 12, 14, "#9edbff");
+      }
+      for (const s of [-1, 1]) {
+        line(s * 8, 1, s * 19, 18, "#382219", 3);
+        line(s * 8, 1, s * 19, 18, "#fbe0a5", 1.5);
+        line(s * 4, 10, s * 15, 12, "#8e9da9", 1.6);
+        box(s * 20 - 5, 17, 10, 3, "#ffb043", 1);
+        box(s * 14 - 4, -9, 8, 15, "#475361", 3);
+        box(s * 14 - 3, -9, 5, 12, "#cec9bb", 2);
+      }
+      poly("#232338", [-4, 6], [4, 6], [8, 12], [-8, 12]);
+      box(-12, 1, 24, 8, "#c37b26", 1);
+      for (let i = 0; i < 5; i++) box(-11 + i * 5, 2, 3, 6, i % 2 ? "#82441a" : "#ffcf6f");
+      poly("#c3c9cc", [-12, 0], [-10, -11], [-5, -17], [6, -17], [11, -11], [12, 0]);
+      poly("#f7f5e9", [-11, 0], [-9, -11], [-4, -16], [2, -16], [-4, 0]);
+      poly("#697785", [6, -17], [11, -11], [12, 0], [6, 0]);
+      poly("#0d2032", [-8, -10], [6, -10], [8, -4], [-9, -4]);
+      line(-7, -9, 5, -9, "#7cddf7", 1.2);
+      line(-2, -16, -2, -24, "#e3e4ec", 1);
+      disk(-2, -24, 1.5, "#ff5634");
+      if (sin(t * 6) > 0) flare(-2, -24, 5, "#ff5140");
+      c.restore();
+    }
+    function altitude() {
+      return Math.max(0, heights[Math.round(x)] - y - 20);
+    }
+    function gentle() {
+      return Math.abs(vx) <= limit && Math.abs(vy) <= limit;
+    }
     return {
       tap() {
         touch = true;
@@ -1158,76 +1702,128 @@
       },
       update(dt) {
         t += dt;
-        const thrust = (pressed.has("ArrowUp") || touch) && fuel > 0;
-        if (thrust) fuel = Math.max(0, fuel - dt * 10);
-        if (fuel > 0) {
-          vx += axis() * dt * 46;
-          fuel = Math.max(0, fuel - Math.abs(axis()) * dt * 4);
+        if (landed > 0) {
+          landed -= dt;
+          if (landed <= 0) {
+            mission++;
+            enter();
+          }
+          return;
         }
-        vy += dt * (thrust ? -48 : 26);
+        const steering = fuel > 0 ? axis() : 0;
+        thrust = (pressed.has("ArrowUp") || touch) && fuel > 0;
+        roll += (steering * 0.27 - roll) * dt * 6;
+        fuel = Math.max(0, fuel - dt * ((thrust ? 12 : 0) + Math.abs(steering) * 4));
+        vx += (steering * 58 - vx * 0.105) * dt;
+        vy += dt * (20 + mission * 4 - (thrust ? 66 : 0));
         x += vx * dt;
         y += vy * dt;
-        if (y < 13) {
-          y = 13;
-          vy = 0;
+        if (y < 42) {
+          y = 42;
+          vy = Math.max(0, vy);
         }
-        if (x < 13 || x > 527) {
-          x = clamp(x, 13, 527);
-          vx = -vx * 0.42;
+        if (x < 24 || x > 516) {
+          x = clamp(x, 24, 516);
+          vx *= -0.28;
         }
-        hud("Топливо " + Math.round(fuel) + "%");
-        if (y + 14 >= heights[Math.round(x / 10)]) {
-          if (Math.abs(x - pad) < 40 && Math.abs(vy) <= 25 && Math.abs(vx) <= 25) {
-            score(Math.max(1, Math.floor(fuel * 10)));
-            finish("Мягкая посадка");
-          } else finish("Жёсткая посадка");
+        if (altitude() <= 0) {
+          if (Math.abs(x - pad) > width - 15) return finish("Вне платформы");
+          if (!gentle()) return finish("Слишком быстро");
+          y = 282;
+          thrust = false;
+          vx = vy = 0;
+          score(Math.max(1, Math.round(fuel * 10 + 120 * (1 - Math.abs(x - pad) / width))));
+          sweep(318, 846, 0.55);
+          burst(x, y + 16, "#ffe4a1", 24);
+          if (mission === 2) return finish("Все базы достигнуты");
+          landed = 2.1;
+          report = "База " + (mission + 1) + " · Посадка подтверждена";
         }
+        hud("База " + (mission + 1) + "/3 · Топливо " + Math.ceil(fuel) + "%");
       },
       paint() {
-        box(0, 0, 540, 360, "#05130f");
-        stars();
-        const green = "#98ffc5";
-        c.shadowColor = "#53ff73";
-        c.shadowBlur = 7;
-        c.strokeStyle = green;
-        c.lineWidth = 1.5;
-        c.beginPath();
-        heights.forEach((h, i) => c.lineTo(i * 10, h));
-        c.stroke();
-        for (let i = 0; i < 54; i++) box(i * 10, heights[i] + 5, 1, 360 - heights[i], "#246d48");
-        box(pad - 52, 305, 104, 4, green);
-        label("LAND", pad, 335, 18, green);
-        label(
-          "↔ " + Math.round(Math.abs(vx)) + "   ↕ " + Math.round(Math.abs(vy)),
-          424,
-          30,
-          19,
-          Math.max(Math.abs(vx), Math.abs(vy)) <= 25 ? green : "#ffad71",
+        c.save();
+        backdrop("luna", (270 - x) * 0.022, (180 - y) * 0.042);
+        for (let i = 0; i < 540; i++) {
+          const yy = heights[i];
+          box(i, yy, 1, H - yy, "#10111b82");
+          box(i, yy, 1, 1 + sin(i * 6) * 0.6, "#fdb05088");
+        }
+        for (let j = 0; j < 3; j++) {
+          const a = pad + (j - 1) * width * 0.76;
+          box(a - 3, 305, 6, 17, "#0c111a");
+          line(a - 2, 305, a - 2, 320, "#ad8162", 1);
+        }
+        box(pad - width, 302, width * 2, 9, "#111c2a");
+        box(pad - width, 301, width * 2, 2, "#5afff2");
+        for (let i = 0; i < width * 2 - 8; i += 11)
+          line(pad - width + 4 + i, 305, pad - width + 1 + i, 309, "#e99833", 3);
+        for (let s of [-1, 1]) {
+          const a = pad + s * (width - 3);
+          box(a - 1, 285, 2, 17, "#ccccbd");
+          flare(a, 285, 9 + sin(t * 6) * 2, "#47ffdd");
+          disk(a, 285, 2, "white");
+        }
+        if (Math.abs(x - pad) > width - 15 || y < 235) {
+          const h = 271 + sin(t * 3) * 3;
+          poly("#81ffe1", [pad - 7, h], [pad + 7, h], [pad, h + 7]);
+          readout("БАЗА 0" + (mission + 1), pad, h - 10, 11, "white", "center");
+        }
+        const ground = heights[Math.round(x)],
+          alt = altitude();
+        if (!landed) {
+          c.setLineDash([3, 4]);
+          line(x, y + 21, x, ground, "#d3fff6aa", 1);
+          c.setLineDash([]);
+          const dx = x + vx * 0.8,
+            dy = Math.min(ground - 18, y + vy * 0.8 + 8);
+          if (Math.hypot(dx - x, dy - y) > 25) {
+            line(x, y, dx, dy, "#ffeab6af", 1);
+            disk(dx, dy, 2, "#ffeab6");
+          }
+        }
+        if (thrust && alt < 86) {
+          glow(x, ground, 58, "#ffbd836e");
+          for (let i = 0; i < 45; i++) {
+            const a = (i * 0.256 + t * 1.6) % 1;
+            disk(x + (i % 2 ? 1 : -1) * a * 74, ground - a * 17 * sin(i) - 4, 1.7, "#ffebbd85");
+          }
+        }
+        module();
+        vignette("#02061769");
+        if (x < 155 || x > 364) c.globalAlpha = clamp((y - 55) / 47, 0.23, 1);
+        box(12, 12, 132, 57, "#07111bc9", 8);
+        readout("ВЫСОТА  " + String(Math.floor(alt)).padStart(3, "0") + " м", 22, 28, 12);
+        readout("ТОПЛИВО", 22, 47, 10, "#cedbe7");
+        box(22, 57, 110, 3, "#60717e");
+        box(22, 57, 1.1 * fuel, 3, fuel < 25 ? "#ff7766" : "#ffcb79");
+        box(372, 12, 156, 57, "#07111bd6", 8);
+        readout("СКОРОСТЬ ≤ " + limit, 384, 28, 11, "#dddfe8");
+        readout(
+          "↔ " + Math.ceil(Math.abs(vx)),
+          384,
+          49,
+          16,
+          Math.abs(vx) > limit ? "#ff8568" : "#92ffe2",
         );
-        c.beginPath();
-        for (const [a, b] of [
-          [-13, 14],
-          [-7, 5],
-          [7, 5],
-          [13, 14],
-          [7, 5],
-          [10, -5],
-          [5, -12],
-          [-5, -12],
-          [-10, -5],
-          [-7, 5],
-        ])
-          c.lineTo(x + a, y + b);
-        c.stroke();
-        box(x - 15, y + 13, 8, 2, green);
-        box(x + 7, y + 13, 8, 2, green);
-        box(x - 5, y - 6, 10, 5, green);
-        if ((pressed.has("ArrowUp") || touch) && fuel > 0)
-          poly("#ffed97", [x - 5, y + 7], [x, y + 21 + sin(48 * t) * 5], [x + 5, y + 7]);
-        c.shadowBlur = 0;
+        readout(
+          "↕ " + Math.ceil(Math.abs(vy)),
+          454,
+          49,
+          16,
+          Math.abs(vy) > limit ? "#ff8568" : "#92ffe2",
+        );
+        c.globalAlpha = 1;
+        if (landed) label(report, 270, 157, 18);
+        else if (alt < 100 && !gentle()) {
+          box(186, 84, 168, 27, "#380e0bd9", 6);
+          readout("СНИЗЬ СКОРОСТЬ", 270, 98, 13, "#ffac88", "center");
+        }
+        c.restore();
       },
     };
   }
+
   field.onlostpointercapture = () => session?.release?.();
   // Дополнительные находки не влияют на игровой счёт.
   const boot = $("#boot");
